@@ -32,6 +32,8 @@ html, body {
   background: var(--bg-canvas);
   overflow: hidden;
   font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
 }
 
 .hidden { display: none !important; }
@@ -40,7 +42,9 @@ html, body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
+  overflow: hidden;
 }
 
 /* ==================== TOP HEADER ==================== */
@@ -379,9 +383,33 @@ html, body {
 .kpi-persona-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 7px;
   margin-bottom: 6px;
 }
+
+.kpi-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.kpi-toggle-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-subtle);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, color 0.15s ease;
+}
+
+.kpi-toggle-btn:hover { color: var(--ink); }
+.kpi-chevron { transition: transform 0.2s ease; }
 
 .kpi-pill-dot {
   width: 9px;
@@ -1190,9 +1218,412 @@ html, body {
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12) !important;
 }
 
+/* ==================== TABLET & MOBILE RESPONSIVE ENGINE ==================== */
 @media (max-width: 1180px) {
   .brand-sub { display: none; }
   .persona-pill { padding: 4px 8px; font-size: 11.5px; }
   .sc-btn { padding: 5px 7px; font-size: 11.5px; }
   .detail-drawer { width: 350px; }
+}
+
+@media (max-width: 820px) {
+  :root {
+    --header-h: auto;
+  }
+
+  /* 1. TOP HEADER: 2-Row Stacked Clean Layout */
+  .top-header {
+    height: auto;
+    padding: 6px 10px 8px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+  }
+
+  .header-left {
+    order: 1;
+    flex: 1 1 auto;
+  }
+
+  .brand-logo {
+    font-size: 18px;
+  }
+
+  .brand-ruler {
+    width: 13px;
+    height: 22px;
+  }
+
+  .header-right {
+    order: 2;
+    margin-left: auto;
+    gap: 6px;
+  }
+
+  .hdr-btn {
+    padding: 5px 8px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+
+  .hdr-btn .btn-text {
+    font-size: 11px;
+  }
+
+  .walk-cta {
+    padding: 5px 8px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+
+  .walk-cta .btn-text {
+    font-size: 11px;
+  }
+
+  .scenario-switch {
+    order: 3;
+    width: 100%;
+    display: flex;
+    margin: 2px 0 0;
+    padding: 2px;
+    border-radius: 8px;
+    background: #E2E8F0;
+  }
+
+  .sc-btn {
+    flex: 1 1 0;
+    text-align: center;
+    padding: 6px 2px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  /* 2. PERSONA STRIP: Sleek horizontal swipe without label clutter */
+  .persona-strip {
+    padding: 4px 8px;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+    background: #FFFFFF;
+  }
+
+  .persona-strip-lbl {
+    display: none !important;
+  }
+
+  .persona-bar {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 4px;
+    padding: 1px 0;
+  }
+
+  .persona-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .persona-pill {
+    padding: 4px 8px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  /* 3. FLOATING KPI: Compact, non-intrusive & collapsible */
+  .floating-kpi {
+    top: 8px;
+    left: 8px;
+    right: 50px;
+    max-width: calc(100vw - 58px);
+    padding: 6px 10px;
+    border-radius: 8px;
+    border-left-width: 3px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  }
+
+  .kpi-toggle-btn {
+    display: flex;
+  }
+
+  .kpi-persona-name {
+    font-size: 11px;
+    max-width: 190px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kpi-metrics {
+    gap: 4px;
+    margin-top: 4px;
+    justify-content: space-between;
+  }
+
+  .kpi-lbl {
+    font-size: 8px;
+    letter-spacing: -0.02em;
+  }
+
+  .kpi-val {
+    font-size: 12.5px;
+  }
+
+  .kpi-delta-badge {
+    font-size: 10.5px;
+    padding: 1px 5px;
+  }
+
+  .kpi-arrow {
+    font-size: 10px;
+    margin: 0 1px;
+  }
+
+  .kpi-subline {
+    display: none !important;
+  }
+
+  .floating-kpi.is-minimized .kpi-metrics {
+    display: none !important;
+  }
+
+  .floating-kpi.is-minimized .kpi-chevron {
+    transform: rotate(180deg);
+  }
+
+  /* 4. MAP CONTROLS: Tight top-right cluster */
+  .map-controls {
+    top: 8px;
+    right: 8px;
+    gap: 4px;
+  }
+
+  .mc-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+    border-width: 1.5px;
+  }
+
+  /* 5. BOTTOM DOCK & TABS: Horizontal scroll + Collapsible Legend */
+  .bottom-dock {
+    padding-bottom: max(6px, env(safe-area-inset-bottom, 8px));
+  }
+
+  .tabs-bar {
+    padding: 0 8px;
+    min-height: 38px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 4px;
+    justify-content: flex-start;
+  }
+
+  .tabs-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .theme-tabs {
+    flex-shrink: 0;
+    gap: 1px;
+  }
+
+  .tab-btn {
+    padding: 8px 10px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .subfilter-bar {
+    flex-shrink: 0;
+    padding: 2px 0;
+  }
+
+  .sub-pill {
+    padding: 3px 8px;
+    font-size: 10.5px;
+    flex-shrink: 0;
+  }
+
+.mobile-legend-pill {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .mobile-legend-pill {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    z-index: 850;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border-strong);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+    transition: all 0.18s ease;
+  }
+
+  .mobile-legend-pill:hover,
+  .mobile-legend-pill:active {
+    border-color: var(--kent-cyan);
+    color: var(--kent-cyan);
+    transform: translateY(-1px);
+  }
+
+  /* Collapsible Legend Drawer */
+  .legend-strip {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    min-height: 0;
+    max-height: 0;
+    opacity: 0;
+    padding: 0 12px;
+    overflow: hidden;
+    border-top: none;
+    transition: max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease, padding 0.22s ease;
+  }
+
+  .legend-strip.is-open {
+    max-height: 200px;
+    opacity: 1;
+    padding: 10px 12px 12px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border-top: 1px solid var(--border);
+  }
+
+  .legend-identity {
+    min-width: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding-right: 0;
+    padding-bottom: 6px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .leg-district {
+    font-size: 16px;
+    display: inline;
+  }
+
+  .leg-city {
+    display: inline;
+    margin-left: 6px;
+  }
+
+  .leg-layer-meta {
+    font-size: 10.5px;
+    margin-top: 0;
+  }
+
+  .legend-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    overflow-x: visible;
+  }
+
+  .leg-col {
+    min-width: 90px;
+    flex: 1 1 90px;
+  }
+
+  .leg-row {
+    font-size: 10.5px;
+  }
+
+  /* 6. DETAIL DRAWER: Bottom Sheet for Mobile */
+  .detail-drawer {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    max-height: 75vh !important;
+    height: auto !important;
+    border-radius: 18px 18px 0 0 !important;
+    box-shadow: 0 -8px 30px rgba(15, 23, 42, 0.28) !important;
+    z-index: 2000 !important;
+    border-bottom: none !important;
+  }
+
+  .drawer-header {
+    padding: 12px 16px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .drawer-body {
+    padding: 8px 16px 24px;
+    max-height: calc(75vh - 60px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 7. WALK BANNER */
+  .walk-banner {
+    left: 8px;
+    right: 8px;
+    bottom: 48px;
+    transform: none;
+    padding: 8px 10px;
+    max-width: calc(100vw - 16px);
+    font-size: 11px;
+    border-radius: 10px;
+  }
+
+  .wb-presets {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .wb-chip {
+    padding: 2px 7px;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  /* 8. MODALS */
+  .modal-card {
+    width: 94vw !important;
+    max-width: 94vw !important;
+    max-height: 85vh !important;
+    padding: 14px !important;
+    border-radius: 12px !important;
+  }
+
+  .modal-head h3 {
+    font-size: 14px;
+  }
+
+  .modal-body {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand-logo { font-size: 16px; }
+  .sc-btn { font-size: 10px; padding: 5px 1px; }
+  .hdr-btn .btn-text, .walk-cta .btn-text { display: none; }
+  .hdr-btn, .walk-cta { padding: 5px 6px; }
 }

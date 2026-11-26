@@ -1505,6 +1505,33 @@
         if (e.target === bd) bd.classList.add("hidden");
       });
     });
+
+    // Mobil KPI Küçültme/Genişletme Butonu
+    const kpiEl = document.getElementById("floating-kpi");
+    const kpiToggleBtn = document.getElementById("btn-toggle-kpi");
+    if (kpiToggleBtn && kpiEl) {
+      kpiToggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        kpiEl.classList.toggle("is-minimized");
+      });
+      document.getElementById("kpi-persona-row")?.addEventListener("click", () => {
+        if (window.innerWidth <= 820) {
+          kpiEl.classList.toggle("is-minimized");
+        }
+      });
+    }
+
+    // Mobil Lejant Aç/Kapat Butonu
+    const legToggleBtn = document.getElementById("btn-toggle-legend");
+    const legStrip = document.getElementById("legend-strip");
+    const legArrow = document.getElementById("leg-arrow");
+    if (legToggleBtn && legStrip) {
+      legToggleBtn.addEventListener("click", () => {
+        const isOpen = legStrip.classList.toggle("is-open");
+        legToggleBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        if (legArrow) legArrow.textContent = isOpen ? "▴" : "▾";
+      });
+    }
   }
 
   // ==================== BOOTSTRAP ====================
