@@ -104,6 +104,17 @@ class Tire95Handler(BaseHTTPRequestHandler):
         if path == "/" or path == "/index.html":
             self._serve_file(FRONTEND_DIR, "index.html")
             return
+        if path in (
+            "/favicon.ico",
+            "/favicon.svg",
+            "/apple-touch-icon.png",
+            "/apple-touch-icon-precomposed.png",
+            "/manifest.json",
+            "/icon-192.png",
+            "/icon-512.png",
+        ):
+            self._serve_file(FRONTEND_DIR, path.lstrip("/"), cache_sec=86400)
+            return
         if path.startswith("/static/"):
             self._serve_file(FRONTEND_DIR, path[len("/static/"):])
             return
