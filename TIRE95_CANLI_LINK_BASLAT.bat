@@ -17,9 +17,9 @@ if not exist "%ATLAS_DIR%tools\cloudflared.exe" (
 )
 echo.
 echo =========================================================================
-echo  Hocanıza göndereceğiniz canlı HTTPS bağlantısı birazdan ekranda belirecektir.
-echo  (Bu siyah konsol penceresini açık tuttuğunuz sürece hocanız linke erişebilir.)
+echo  Kalıcı İnternet Adresiniz: https://tire95.bm-geo.com
+echo  (Bu pencere açık olduğu sürece siteniz tüm dünyada 7/24 yayındadır.)
 echo =========================================================================
 echo.
-"%ATLAS_DIR%tools\cloudflared.exe" tunnel --url http://127.0.0.1:8795
+"%ATLAS_DIR%tools\cloudflared.exe" tunnel run tire95
 pause
