@@ -173,8 +173,13 @@ def run_server(host: str = "127.0.0.1", port: int = 8795):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Tire95+ Yerel Web CBS Sunucusu")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8795)
+    import os
+    env_port = os.environ.get("PORT")
+    default_port = int(env_port) if env_port else 8795
+    default_host = "0.0.0.0" if env_port else "127.0.0.1"
+
+    parser = argparse.ArgumentParser(description="Tire95+ Web CBS Sunucusu")
+    parser.add_argument("--host", default=default_host)
+    parser.add_argument("--port", type=int, default=default_port)
     args = parser.parse_args()
     run_server(args.host, args.port)

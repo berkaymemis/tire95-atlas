@@ -30,8 +30,16 @@ from scipy.spatial import cKDTree
 from shapely.geometry import LineString, mapping
 from shapely.ops import unary_union
 
-from pln3113_nip.core.planx_engine import isochrone as px_iso
-from pln3113_nip.core.planx_engine import paths as px_paths
+try:
+    from planx_engine import isochrone as px_iso
+    from planx_engine import paths as px_paths
+except ImportError:
+    try:
+        from pln3113_nip.core.planx_engine import isochrone as px_iso
+        from pln3113_nip.core.planx_engine import paths as px_paths
+    except ImportError:
+        from .planx_engine import isochrone as px_iso
+        from .planx_engine import paths as px_paths
 
 DONATI_LABELS = {
     "park": "Park ve Yeşil Alan",
