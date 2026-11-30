@@ -544,6 +544,414 @@
     }).addTo(map);
   }
 
+  // ==================== CLIENT-SIDE PLANX WALK ENGINE (STATIC/CLOUD FALLBACK) ====================
+  const CLIENT_GRAPHS = {};
+
+  function approxDistM(lat1, lon1, lat2, lon2) {
+    const dLat = (lat2 - lat1) * 111000;
+    const dLon = (lon2 - lon1) * 87400;
+    return Math.hypot(dLat, dLon);
+  }
+
+  function convexHullPolygon(pts) {
+    if (!pts || pts.length < 3) return null;
+    const sorted = pts
+      .slice()
+      .sort((a, b) => (a[0] === b[0] ? a[1] - b[1] : a[0] - b[0]));
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lower = [];
+    for (const p of sorted) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+      lower.push(p);
+    }
+    const upper = [];
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      const p = sorted[i];
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+      upper.push(p);
+    }
+    upper.pop();
+    lower.pop();
+    const hull = lower.concat(upper);
+    if (hull.length < 3) return null;
+    hull.push(hull[0]);
+    return { type: "Feature", geometry: { type: "Polygon", coordinates: [hull] }, properties: {} };
+  }
+
+  function getOrBuildClientGraph(scKey, sokakGeoJson) {
+    if (CLIENT_GRAPHS[scKey]) return CLIENT_GRAPHS[scKey];
+    const nodeMap = new Map();
+    const nodeCoords = [];
+    const edges = [];
+    const adj = [];
+
+    function getNode(lon, lat) {
+      const key = `${Math.round(lon * 1e5)},${Math.round(lat * 1e5)}`;
+      let id = nodeMap.get(key);
+      if (id === undefined) {
+        id = nodeCoords.length;
+        nodeMap.set(key, id);
+        nodeCoords.push([lon, lat]);
+        adj.push([]);
+      }
+      return id;
+    }
+
+    for (const feat of sokakGeoJson.features || []) {
+      const geom = feat.geometry;
+      if (!geom) continue;
+      const lines = geom.type === "MultiLineString" ? geom.coordinates : geom.type === "LineString" ? [geom.coordinates] : [];
+      const props = feat.properties || {};
+      for (const coords of lines) {
+        if (!coords || coords.length < 2) continue;
+        const u = getNode(coords[0][0], coords[0][1]);
+        const v = getNode(coords[coords.length - 1][0], coords[coords.length - 1][1]);
+        let lenM = Number(props.length_m || 0);
+        if (!lenM || lenM <= 0) {
+          lenM = 0;
+          for (let i = 1; i < coords.length; i++) {
+            lenM += approxDistM(coords[i - 1][1], coords[i - 1][0], coords[i][1], coords[i][0]);
+          }
+        }
+        lenM = Math.max(1, lenM);
+        const eIdx = edges.length;
+        edges.push({ u, v, coords, lenM, props });
+        adj[u].push({ to: v, edgeIdx: eIdx });
+        adj[v].push({ to: u, edgeIdx: eIdx });
+      }
+    }
+
+    const graph = { nodeCoords, edges, adj };
+    CLIENT_GRAPHS[scKey] = graph;
+    return graph;
+  }
+
+  function runClientScenarioWalk(scKey, sokakGeoJson, donatiGeoJson, lat, lon, persona) {
+    const g = getOrBuildClientGraph(scKey, sokakGeoJson);
+    const n = g.nodeCoords.length;
+    if (n === 0) return null;
+
+    // Nearest start node
+    let srcNode = 0;
+    let bestD = Infinity;
+    for (let i = 0; i < n; i++) {
+      const d = approxDistM(lat, lon, g.nodeCoords[i][1], g.nodeCoords[i][0]);
+      if (d < bestD) {
+        bestD = d;
+        srcNode = i;
+      }
+    }
+
+    const baseSpeed = Math.max(0.4, Number(persona.yurume_hizi_ms || 1.2));
+    const egimLimit = Number(persona.egim_bariyer_pct || 8);
+    const minKald = Number(persona.min_kaldirim_m || 1.2);
+    const lstLimit = Number(persona.lst_uyari_c || 38);
+    const no2Limit = Number(persona.no2_uyari || 50);
+
+    const edgeSec = new Float64Array(g.edges.length);
+    const edgeFlags = new Array(g.edges.length);
+
+    for (let i = 0; i < g.edges.length; i++) {
+      const e = g.edges[i];
+      const p = e.props;
+      const egim = Number(p.egim_pct || 0);
+      const kaldM = p.kaldirim_m !== undefined && p.kaldirim_m !== null ? Number(p.kaldirim_m) : 1.5;
+      const isgal = Number(p.isgal_skoru || 0);
+      const bozuk = Boolean(p.bozuk_yuzey);
+      const karanlik = Number(p.yol_gcpe ?? 50) < 25;
+      const cikmaz = Boolean(p.cikmaz_sokak);
+      const dar = Number(p.genislik_m ?? 8) < 7.0;
+      const yuksekIsi = Number(p.lst_c ?? 30) >= lstLimit;
+      const yuksekNo2 = Number(p.no2_umol ?? 20) >= no2Limit;
+      const dikEgim = egim >= egimLimit;
+      const kaldYok = kaldM < minKald;
+      const yogunIsgal = isgal >= 3.0;
+      const birinciDerece = String(p.yol_kademe || "").includes("1");
+
+      let speedEff = baseSpeed;
+      if (dikEgim) speedEff *= 0.55;
+      else if (egim >= 4) speedEff *= 0.82;
+      if (bozuk || yogunIsgal) speedEff *= 0.88;
+
+      edgeSec[i] = e.lenM / Math.max(0.25, speedEff);
+      const barList = [];
+      if (dikEgim) barList.push(`Dik eğim (%${fmtNum(egim, 1)})`);
+      if (kaldYok) barList.push("Yetersiz kaldırım");
+      if (yogunIsgal) barList.push("Kaldırım işgali");
+      if (bozuk) barList.push("Bozuk kaplama");
+
+      edgeFlags[i] = {
+        dik_egim: dikEgim,
+        kaldirim_yok: kaldYok,
+        yogun_isgal: yogunIsgal,
+        bozuk_yuzey: bozuk,
+        karanlik_sokak: karanlik,
+        cikmaz_sokak: cikmaz,
+        dar_tahliye: dar,
+        yuksek_isi: yuksekIsi,
+        yuksek_no2: yuksekNo2,
+        birinci_derece: birinciDerece,
+        bariyer: barList.length > 0,
+        bariyer_list: barList,
+      };
+    }
+
+    // Binary Min-Heap Dijkstra
+    const dist = new Float64Array(n).fill(Infinity);
+    const predNode = new Int32Array(n).fill(-1);
+    const predEdge = new Int32Array(n).fill(-1);
+    dist[srcNode] = 0;
+
+    const heap = [[0, srcNode]];
+    const pushHeap = (item) => {
+      heap.push(item);
+      let idx = heap.length - 1;
+      while (idx > 0) {
+        const pIdx = (idx - 1) >> 1;
+        if (heap[pIdx][0] <= heap[idx][0]) break;
+        [heap[pIdx], heap[idx]] = [heap[idx], heap[pIdx]];
+        idx = pIdx;
+      }
+    };
+    const popHeap = () => {
+      const top = heap[0];
+      const last = heap.pop();
+      if (heap.length > 0) {
+        heap[0] = last;
+        let idx = 0;
+        const len = heap.length;
+        while (true) {
+          let l = idx * 2 + 1;
+          let r = idx * 2 + 2;
+          let smallest = idx;
+          if (l < len && heap[l][0] < heap[smallest][0]) smallest = l;
+          if (r < len && heap[r][0] < heap[smallest][0]) smallest = r;
+          if (smallest === idx) break;
+          [heap[idx], heap[smallest]] = [heap[smallest], heap[idx]];
+          idx = smallest;
+        }
+      }
+      return top;
+    };
+
+    const cutoff = 1800; // 30 min max search for nearest facility routes
+    while (heap.length > 0) {
+      const [d, u] = popHeap();
+      if (d > dist[u] || d > cutoff) continue;
+      for (const { to, edgeIdx } of g.adj[u]) {
+        const nd = d + edgeSec[edgeIdx];
+        if (nd < dist[to]) {
+          dist[to] = nd;
+          predNode[to] = u;
+          predEdge[to] = edgeIdx;
+          pushHeap([nd, to]);
+        }
+      }
+    }
+
+    const pts5 = [];
+    const pts10 = [];
+    for (let i = 0; i < n; i++) {
+      if (dist[i] <= 300) pts5.push(g.nodeCoords[i]);
+      if (dist[i] <= 600) pts10.push(g.nodeCoords[i]);
+    }
+
+    const isoFeatures = [];
+    let ag10M = 0;
+    const barOzet = {
+      kaldirim_yok_m: 0,
+      yogun_isgal_m: 0,
+      dik_egim_m: 0,
+      bozuk_yuzey_m: 0,
+      karanlik_sokak_m: 0,
+      cikmaz_sokak_m: 0,
+      dar_tahliye_m: 0,
+      yuksek_isi_m: 0,
+      yuksek_no2_m: 0,
+    };
+
+    for (let i = 0; i < g.edges.length; i++) {
+      const e = g.edges[i];
+      const tMin = Math.min(dist[e.u], dist[e.v]);
+      if (tMin <= 600) {
+        const band = tMin <= 300 ? 5 : 10;
+        const fl = edgeFlags[i];
+        ag10M += e.lenM;
+        if (fl.kaldirim_yok) barOzet.kaldirim_yok_m += e.lenM;
+        if (fl.yogun_isgal) barOzet.yogun_isgal_m += e.lenM;
+        if (fl.dik_egim) barOzet.dik_egim_m += e.lenM;
+        if (fl.bozuk_yuzey) barOzet.bozuk_yuzey_m += e.lenM;
+        if (fl.karanlik_sokak) barOzet.karanlik_sokak_m += e.lenM;
+        if (fl.cikmaz_sokak) barOzet.cikmaz_sokak_m += e.lenM;
+        if (fl.dar_tahliye) barOzet.dar_tahliye_m += e.lenM;
+        if (fl.yuksek_isi) barOzet.yuksek_isi_m += e.lenM;
+        if (fl.yuksek_no2) barOzet.yuksek_no2_m += e.lenM;
+
+        isoFeatures.push({
+          type: "Feature",
+          geometry: { type: "LineString", coordinates: e.coords },
+          properties: {
+            band,
+            bariyer: fl.bariyer,
+            bariyer_list: fl.bariyer_list,
+            yol_adi: e.props.yol_adi || "Plan Yolu",
+            egim_pct: Number(e.props.egim_pct || 0).toFixed(1),
+            kaldirim_skoru: e.props.kaldirim_skoru ?? 3,
+          },
+        });
+      }
+    }
+
+    for (const k of Object.keys(barOzet)) barOzet[k] = Math.round(barOzet[k]);
+
+    // Facility routing & counts
+    const cats = ["park", "egitim", "saglik", "sosyal", "toplanma"];
+    const erisimSayilari = {};
+    const rotalar = {};
+    for (const c of cats) {
+      erisimSayilari[c] = { dk5: 0, dk10: 0 };
+      rotalar[c] = { ulasildi: false };
+    }
+
+    const bestByCat = {};
+    for (const f of donatiGeoJson?.features || []) {
+      const cat = f.properties?.kategori;
+      if (!cats.includes(cat)) continue;
+      let fLon, fLat;
+      if (f.geometry?.type === "Point") {
+        [fLon, fLat] = f.geometry.coordinates;
+      } else if (f.geometry?.type === "Polygon" && f.geometry.coordinates[0]?.length) {
+        const ring = f.geometry.coordinates[0];
+        fLon = ring.reduce((s, c) => s + c[0], 0) / ring.length;
+        fLat = ring.reduce((s, c) => s + c[1], 0) / ring.length;
+      } else if (f.geometry?.type === "MultiPolygon" && f.geometry.coordinates[0]?.[0]?.length) {
+        const ring = f.geometry.coordinates[0][0];
+        fLon = ring.reduce((s, c) => s + c[0], 0) / ring.length;
+        fLat = ring.reduce((s, c) => s + c[1], 0) / ring.length;
+      } else continue;
+
+      let fNode = 0;
+      let fBest = Infinity;
+      for (let i = 0; i < n; i++) {
+        const d = approxDistM(fLat, fLon, g.nodeCoords[i][1], g.nodeCoords[i][0]);
+        if (d < fBest) {
+          fBest = d;
+          fNode = i;
+        }
+      }
+
+      const tSec = dist[fNode];
+      if (tSec <= 300) erisimSayilari[cat].dk5 += 1;
+      if (tSec <= 600) erisimSayilari[cat].dk10 += 1;
+
+      if (tSec < Infinity && (!bestByCat[cat] || tSec < bestByCat[cat].tSec)) {
+        bestByCat[cat] = { tSec, node: fNode, lat: fLat, lon: fLon, ad: f.properties?.ad || f.properties?.alt_tur || cat };
+      }
+    }
+
+    for (const cat of cats) {
+      const b = bestByCat[cat];
+      if (!b) continue;
+      const pathCoords = [];
+      const rBar = {
+        dik_egim_m: 0,
+        max_egim_pct: 0,
+        kaldirim_yok_m: 0,
+        yogun_isgal_m: 0,
+        bozuk_yuzey_m: 0,
+        karanlik_sokak_m: 0,
+        cikmaz_sokak_m: 0,
+        dar_tahliye_m: 0,
+        birinci_derece_m: 0,
+      };
+      let totalLen = 0;
+      let curr = b.node;
+      const revNodes = [];
+      const revEdges = [];
+      let safety = 0;
+      while (curr !== -1 && curr !== srcNode && safety++ < 2000) {
+        const eIdx = predEdge[curr];
+        const pNode = predNode[curr];
+        if (eIdx === -1 || pNode === -1) break;
+        revNodes.push(curr);
+        revEdges.push(eIdx);
+        curr = pNode;
+      }
+      for (let i = revEdges.length - 1; i >= 0; i--) {
+        const e = g.edges[revEdges[i]];
+        const fl = edgeFlags[revEdges[i]];
+        totalLen += e.lenM;
+        const eg = Number(e.props.egim_pct || 0);
+        if (eg > rBar.max_egim_pct) rBar.max_egim_pct = Number(eg.toFixed(1));
+        if (fl.dik_egim) rBar.dik_egim_m += Math.round(e.lenM);
+        if (fl.kaldirim_yok) rBar.kaldirim_yok_m += Math.round(e.lenM);
+        if (fl.yogun_isgal) rBar.yogun_isgal_m += Math.round(e.lenM);
+        if (fl.bozuk_yuzey) rBar.bozuk_yuzey_m += Math.round(e.lenM);
+        if (fl.karanlik_sokak) rBar.karanlik_sokak_m += Math.round(e.lenM);
+        if (fl.cikmaz_sokak) rBar.cikmaz_sokak_m += Math.round(e.lenM);
+        if (fl.dar_tahliye) rBar.dar_tahliye_m += Math.round(e.lenM);
+        if (fl.birinci_derece) rBar.birinci_derece_m += Math.round(e.lenM);
+
+        // Append ordered coordinates
+        const toNode = revNodes[i];
+        const segCoords = e.v === toNode ? e.coords : e.coords.slice().reverse();
+        for (const c of segCoords) pathCoords.push(c);
+      }
+      if (pathCoords.length === 0) pathCoords.push(g.nodeCoords[srcNode], [b.lon, b.lat]);
+
+      rotalar[cat] = {
+        ulasildi: true,
+        hedef_ad: b.ad,
+        hedef_lat: b.lat,
+        hedef_lon: b.lon,
+        mesafe_m: Math.round(totalLen),
+        sure_dk: Number((b.tSec / 60).toFixed(1)),
+        bariyerler: rBar,
+        rota: { type: "Feature", geometry: { type: "LineString", coordinates: pathCoords }, properties: {} },
+      };
+    }
+
+    // Score calculation
+    const reachScore = Math.min(40, (ag10M / 3500) * 40);
+    const totalBarM = barOzet.kaldirim_yok_m + barOzet.yogun_isgal_m + barOzet.dik_egim_m;
+    const barPenalty = ag10M > 0 ? Math.min(30, (totalBarM / ag10M) * 35) : 15;
+    const facReach = cats.reduce((acc, c) => acc + Math.min(1, erisimSayilari[c].dk10), 0);
+    const facScore = (facReach / cats.length) * 40;
+    const noktaSkoru = Math.max(15, Math.min(98, 25 + reachScore + facScore - barPenalty));
+
+    return {
+      erisilen_ag_10dk_m: Math.round(ag10M),
+      nokta_skoru: Number(noktaSkoru.toFixed(1)),
+      izokron_poligon_5dk: convexHullPolygon(pts5),
+      izokron_poligon_10dk: convexHullPolygon(pts10),
+      izokron_cizgiler: { type: "FeatureCollection", features: isoFeatures },
+      erisim_sayilari: erisimSayilari,
+      rotalar,
+      bariyer_ozet: barOzet,
+    };
+  }
+
+  async function computeWalkClientSide(lat, lon, persona) {
+    const needed = ["sokaklar_mevcut", "sokaklar_meri", "sokaklar_plan"];
+    await Promise.all(
+      needed.map(async (k) => {
+        if (!STATE.data[k]) STATE.data[k] = await fetchJson(`/data/${k}.geojson`);
+      })
+    );
+
+    const mev = runClientScenarioWalk("mevcut", STATE.data.sokaklar_mevcut, STATE.data.donatilar_mevcut, lat, lon, persona);
+    const meri = runClientScenarioWalk("meri_5000", STATE.data.sokaklar_meri, STATE.data.donatilar_meri, lat, lon, persona);
+    const pln = runClientScenarioWalk("plan_5000", STATE.data.sokaklar_plan, STATE.data.donatilar_plan, lat, lon, persona);
+
+    return {
+      tiklanan: { lat, lon },
+      mevcut: mev,
+      meri_5000: meri,
+      plan_5000: pln,
+      delta_skor: Number(((pln?.nokta_skoru || 0) - (mev?.nokta_skoru || 0)).toFixed(1)),
+    };
+  }
+
   // ==================== WALK SIMULATOR ("BURADAN YÜRÜ") ====================
   function setWalkMode(enabled) {
     STATE.walkMode = enabled;
@@ -579,7 +987,12 @@
 
     try {
       const url = `/api/walk?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&persona=${encodeURIComponent(STATE.personaId)}`;
-      STATE.walkData = await fetchJson(url);
+      try {
+        STATE.walkData = await fetchJson(url);
+      } catch (_apiErr) {
+        // Static cloud host (GitHub Pages): run PlanX Dijkstra engine directly in browser
+        STATE.walkData = await computeWalkClientSide(lat, lon, persona);
+      }
       renderWalkOnMap();
       renderWalkDrawer();
     } catch (err) {
