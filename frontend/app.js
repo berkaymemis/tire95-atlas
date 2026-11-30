@@ -986,11 +986,16 @@
       `<div style="text-align:center;padding:30px 10px;color:#64748B">Gerçek sokak ağında 5–10 dk izokron ve donatı rotaları hesaplanıyor...</div>`;
 
     try {
-      const url = `/api/walk?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&persona=${encodeURIComponent(STATE.personaId)}`;
-      try {
-        STATE.walkData = await fetchJson(url);
-      } catch (_apiErr) {
-        // Static cloud host (GitHub Pages): run PlanX Dijkstra engine directly in browser
+      const isLocal = window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+      if (isLocal) {
+        const url = `/api/walk?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&persona=${encodeURIComponent(STATE.personaId)}`;
+        try {
+          STATE.walkData = await fetchJson(url);
+        } catch (_apiErr) {
+          STATE.walkData = await computeWalkClientSide(lat, lon, persona);
+        }
+      } else {
+        // Cloud / GitHub Pages: run PlanX Dijkstra engine directly in browser with zero 404 delay
         STATE.walkData = await computeWalkClientSide(lat, lon, persona);
       }
       renderWalkOnMap();
