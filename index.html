@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tire95+ | Kenti Benim Gözümden Gör — 1/5000 NİP Empati &amp; Erişim Atlası</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/icon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#00ADEF" />
+  <meta name="apple-mobile-web-app-title" content="Tire95+" />
+  <meta name="application-name" content="Tire95+" />
+  <meta name="description" content="Tire95+ | 1/5000 Nazım İmar Planı Etkileşimli Empati, Erişilebilirlik ve Karşılaştırma Atlası" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ÜST ÇUBUK (Kent95 Referanslı Ana Başlık) -->
+    <header class="top-header">
+      <div class="header-left">
+        <a href="#" id="brand-reset" class="brand-lockup" title="Tire genel görünümüne dön">
+          <span class="brand-logo" aria-hidden="true">
+            <span class="brand-tire">TİRE</span><span class="brand-95">95</span><span class="brand-plus">+</span>
+          </span>
+          <svg class="brand-ruler" viewBox="0 0 20 34" width="16" height="28" aria-hidden="true">
+            <rect x="2" y="2" width="6" height="30" rx="2" fill="#00ADEF" opacity="0.18" stroke="#00ADEF" stroke-width="1.4"/>
+            <line x1="2" y1="8" x2="7" y2="8" stroke="#00ADEF" stroke-width="1.3"/>
+            <line x1="2" y1="14" x2="5.5" y2="14" stroke="#00ADEF" stroke-width="1.2"/>
+            <line x1="2" y1="20" x2="7" y2="20" stroke="#00ADEF" stroke-width="1.3"/>
+            <line x1="2" y1="26" x2="5.5" y2="26" stroke="#00ADEF" stroke-width="1.2"/>
+            <circle cx="14" cy="11" r="3" fill="#1FA85B"/>
+            <path d="M11 29v-9a3 3 0 0 1 6 0v9" fill="none" stroke="#1FA85B" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="brand-sub">Kenti Benim Gözümden Gör · 1/5000 NİP Empati Atlası</span>
+        </a>
+      </div>
+
+      <!-- SENARYO GEÇİŞİ (ORTA: 1/1000 MEVCUT ↔ MER'İ 1/5000 ↔ YENİ 1/5000 PLANIM ↔ Δ KAZANIM) -->
+      <div class="scenario-switch" id="scenario-switch" role="group" aria-label="Senaryo Seçici">
+        <button class="sc-btn" data-scenario="mevcut" title="1/1000 Fiili Saha Durumu, Sokaklar ve Donatılar">1/1000 Mevcut</button>
+        <button class="sc-btn" data-scenario="meri_5000" title="Önceki Onaylı Mer'i 1/5000 NİP Şebekesi ve Fonksiyonları">Mer'i 1/5000</button>
+        <button class="sc-btn active" data-scenario="plan_5000" title="Senin Çizdiğin Yeni 1/5000 Revizyon NİP Şebekesi ve Standart Kaldırımları">Yeni 1/5000 Planım</button>
+        <button class="sc-btn" data-scenario="delta" title="Yeni Planın Getirdiği Net Donatı ve Yaşam Kalitesi Sıçraması">Δ Kazanım</button>
+      </div>
+
+      <!-- DONATI FİLTRELERİ & YÜRÜME MODU (SAĞ) -->
+      <div class="header-right">
+        <div class="dropdown-wrap">
+          <button class="hdr-btn" id="btn-donati-menu" aria-expanded="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+            </svg>
+            <span class="btn-text">Donatılar</span>
+            <span class="badge-count" id="donati-active-count">0</span>
+          </button>
+          <div class="dropdown-panel hidden" id="donati-dropdown">
+            <div class="dd-title">Kent95 Hizmet &amp; Donatı Katmanları</div>
+            <label class="dd-item"><input type="checkbox" data-cat="park" /> <span class="dot" style="background:#2ECC71"></span> Park &amp; Yeşil Alan <span class="dd-cnt" id="cnt-park"></span></label>
+            <label class="dd-item"><input type="checkbox" data-cat="egitim" /> <span class="dot" style="background:#2563EB"></span> Eğitim Tesisleri <span class="dd-cnt" id="cnt-egitim"></span></label>
+            <label class="dd-item"><input type="checkbox" data-cat="saglik" /> <span class="dot" style="background:#EF4444"></span> Sağlık Tesisleri <span class="dd-cnt" id="cnt-saglik"></span></label>
+            <label class="dd-item"><input type="checkbox" data-cat="sosyal" /> <span class="dot" style="background:#9333EA"></span> Sosyal / Kültürel / Spor <span class="dd-cnt" id="cnt-sosyal"></span></label>
+            <label class="dd-item"><input type="checkbox" data-cat="ibadet" /> <span class="dot" style="background:#14B8A6"></span> İbadet Alanları <span class="dd-cnt" id="cnt-ibadet"></span></label>
+            <label class="dd-item"><input type="checkbox" data-cat="toplanma" /> <span class="dot" style="background:#F59E0B"></span> AFAD Toplanma &amp; Ulaşım <span class="dd-cnt" id="cnt-toplanma"></span></label>
+            <div class="dd-footer">
+              <button class="dd-link" id="btn-donati-all">Tümünü Aç</button>
+              <button class="dd-link" id="btn-donati-none">Temizle</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="walk-cta" id="btn-walk-mode" title="Haritada herhangi bir noktaya tıklayıp seçili personayla 5-10 dk yürüyün">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="13" cy="4" r="2"/><path d="M10 22l2-7 3 3v4"/><path d="M6 16l3-5 3-2 4 3 3-1"/>
+          </svg>
+          <span class="btn-text">Buradan Yürü</span>
+        </button>
+
+        <button class="hdr-icon-btn" id="btn-method-modal" title="Yöntem, Veri Kaynakları ve 2045 Projeksiyonu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. KATMAN: 7 PERSONA EMPATİ ŞERİDİ -->
+    <div class="persona-strip">
+      <span class="persona-strip-lbl">EMPATİ MODU</span>
+      <nav class="persona-bar" id="persona-bar" aria-label="Empati Modu Seçici">
+        <!-- JS tarafından config/personas.json'dan dinamik doldurulur -->
+      </nav>
+    </div>
+
+    <!-- HARİTA VE YÜZEN KONTROLLER -->
+    <main class="map-stage">
+      <div id="map" class="map-canvas"></div>
+
+      <!-- SOL ÜST KPI ÖZET KARTI -->
+      <aside class="floating-kpi" id="floating-kpi">
+        <div class="kpi-persona-row" id="kpi-persona-row">
+          <div class="kpi-title-wrap">
+            <span class="kpi-pill-dot" id="kpi-dot"></span>
+            <span class="kpi-persona-name" id="kpi-persona-name">Yükleniyor...</span>
+          </div>
+          <button class="kpi-toggle-btn" id="btn-toggle-kpi" title="Detayı küçült / büyüt" aria-label="Detayı küçült / büyüt">
+            <svg class="kpi-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 15l-6-6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="kpi-metrics" id="kpi-metrics">
+          <div class="kpi-item">
+            <span class="kpi-lbl">1/1000 Mevcut</span>
+            <strong class="kpi-val" id="kpi-mev">--</strong>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-lbl">Mer'i 1/5000</span>
+            <strong class="kpi-val" id="kpi-meri" style="color:#0284C7">--</strong>
+          </div>
+          <div class="kpi-arrow">→</div>
+          <div class="kpi-item">
+            <span class="kpi-lbl">Yeni 1/5000</span>
+            <strong class="kpi-val accent" id="kpi-pln">--</strong>
+          </div>
+          <div class="kpi-delta-badge" id="kpi-delta">--</div>
+        </div>
+        <div class="kpi-subline" id="kpi-subline">25 kentsel alt bölge · EPSG:5253 gerçek veri</div>
+      </aside>
+
+      <!-- BURADAN YÜRÜ AKTİF BANNERI -->
+      <div class="walk-banner hidden" id="walk-banner">
+        <div class="wb-main">
+          <span class="wb-pulse"></span>
+          <span><strong>Empati Pini Aktif:</strong> Haritada istediğiniz bir sokağa veya konut adasına tıklayın; <em id="wb-persona-lbl">95 cm çocuk</em> adımlarıyla 5–10 dk yürüme alanını görün.</span>
+        </div>
+        <div class="wb-presets">
+          <span class="wb-preset-lbl">Hızlı dene:</span>
+          <button class="wb-chip" data-lat="38.0846" data-lon="27.7347">Dumlupınar Yokuşu</button>
+          <button class="wb-chip" data-lat="38.0955" data-lon="27.7315">Fatih Merkez</button>
+          <button class="wb-chip" data-lat="38.1065" data-lon="27.7385">TOKİ</button>
+          <button class="wb-chip" data-lat="38.0887" data-lon="27.7351">Cumhuriyet</button>
+          <button class="wb-close" id="btn-walk-exit" title="Yürüme modundan çık">✕</button>
+        </div>
+      </div>
+
+      <!-- SAĞ ÜST ÖZEL HARİTA KONTROLLERİ (Kent95 Stili) -->
+      <div class="map-controls">
+        <button class="mc-btn" id="mc-zoom-in" title="Yakınlaş">+</button>
+        <button class="mc-btn" id="mc-zoom-out" title="Uzaklaş">−</button>
+        <button class="mc-btn" id="mc-fit" title="Tire çalışma alanına sığdır">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+          </svg>
+        </button>
+        <button class="mc-btn" id="mc-basemap" title="Altlık haritayı aç/kapa (Çevrimdışı sade görünüm)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+            <line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- MOBİL YÜZEN LEJANT BUTONU -->
+      <button class="mobile-legend-pill" id="btn-toggle-legend" title="Lejantı aç / kapat" aria-expanded="false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Lejant</span>
+        <span class="leg-arrow" id="leg-arrow">▾</span>
+      </button>
+
+      <!-- SAĞ KAYAR KARNE PANELİ (Mahalle / Plan Adası / Canlı Yürüyüş) -->
+      <aside class="detail-drawer hidden" id="detail-drawer" aria-label="Detay Karnesi">
+        <div class="drawer-header" id="drawer-header">
+          <div>
+            <div class="drawer-kicker" id="drawer-kicker">MAHALLE KARNESİ</div>
+            <h2 class="drawer-title" id="drawer-title">—</h2>
+          </div>
+          <button class="drawer-close" id="btn-drawer-close" title="Paneli kapat">✕</button>
+        </div>
+        <div class="drawer-body" id="drawer-body">
+          <!-- Dinamik doldurulur -->
+        </div>
+      </aside>
+    </main>
+
+    <!-- ALT TEMATİK SEKMELER & ÇOK SÜTUNLU KENT95 LEJANDI -->
+    <footer class="bottom-dock">
+      <div class="tabs-bar">
+        <div class="theme-tabs" id="theme-tabs" role="tablist">
+          <button class="tab-btn active" data-tab="empati">Empati Skoru</button>
+          <button class="tab-btn" data-tab="demografi">Demografi &amp; 2045</button>
+          <button class="tab-btn" data-tab="erisim">Erişilebilirlik (Yürüme)</button>
+          <button class="tab-btn" data-tab="engeller">Fiziksel Engeller</button>
+          <button class="tab-btn" data-tab="sokaklar">Sokak &amp; Kaldırım</button>
+          <button class="tab-btn" data-tab="plan">1/5000 Plan Kararları</button>
+        </div>
+        <div class="subfilter-bar" id="subfilter-bar">
+          <!-- Aktif sekmenin alt göstergeleri -->
+        </div>
+      </div>
+
+      <div class="legend-strip" id="legend-strip">
+        <div class="legend-identity">
+          <div class="leg-city">İZMİR · PLN3113</div>
+          <div class="leg-district">TİRE</div>
+          <div class="leg-layer-meta" id="leg-layer-meta">Empati Skoru · 1/5000 Planım</div>
+        </div>
+        <div class="legend-columns" id="legend-columns">
+          <!-- Dinamik çok sütunlu Kent95 lejantı -->
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL: + YENİ PERSONA / GENİŞLEME YOL HARİTASI -->
+  <div class="modal-backdrop hidden" id="modal-personas">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">MODÜLER EMPATİ MİMARİSİ · config/personas.json</div>
+          <h3>Yeni Persona Profilleri &amp; Genişleme Yol Haritası</h3>
+        </div>
+        <button class="modal-close" data-close-modal="modal-personas">✕</button>
+      </div>
+      <div class="modal-body" id="modal-personas-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: YÖNTEM, VERİ KAYNAKLARI & 2045 KOHORT PROJEKSİYONU -->
+  <div class="modal-backdrop hidden" id="modal-method">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">BİLİMSEL ŞEFFAFLIK &amp; VERİ DOĞRULAMA</div>
+          <h3>Tire95+ Yöntem, Gerçek Veri Kaynakları ve 2045 Projeksiyonu</h3>
+        </div>
+        <button class="modal-close" data-close-modal="modal-method">✕</button>
+      </div>
+      <div class="modal-body" id="modal-method-body"></div>
+    </div>
+  </div>
+
+  <!-- YÜKLEME GÖSTERGESİ -->
+  <div class="loading-overlay" id="loading-overlay">
+    <div class="loading-card">
+      <div class="spinner"></div>
+      <div class="loading-title">Tire95+ Empati Atlası Yükleniyor</div>
+      <div class="loading-sub">Gerçek 1/5000 NİP, sokak ağı ve 25 kentsel alt bölge verisi hazırlanıyor...</div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

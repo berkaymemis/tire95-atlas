@@ -143,9 +143,30 @@
   }
 
   async function fetchJson(url) {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
-    return res.json();
+    const base = window.location.pathname.includes("/tire95-atlas") ? "/tire95-atlas" : "";
+    const cleanUrl = url.startsWith("/") ? base + url : base + "/" + url;
+
+    try {
+      const res = await fetch(cleanUrl);
+      if (res.ok) return await res.json();
+    } catch (_) {}
+
+    const relUrl = url.replace(/^\//, "");
+    try {
+      const resRel = await fetch(relUrl);
+      if (resRel.ok) return await resRel.json();
+    } catch (_) {}
+
+    if (url === "/api/config" || url.endsWith("/api/config")) {
+      const r = await fetch(base + "/config/personas.json").catch(() => fetch("config/personas.json"));
+      if (r.ok) return await r.json();
+    }
+    if (url === "/api/summary" || url.endsWith("/api/summary")) {
+      const r = await fetch(base + "/data/summary.json").catch(() => fetch("data/summary.json"));
+      if (r.ok) return await r.json();
+    }
+
+    throw new Error(`Dosya yüklenemedi: ${url}`);
   }
 
   // ==================== COLOR RAMPS ====================

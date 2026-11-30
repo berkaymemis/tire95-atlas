@@ -112,6 +112,8 @@ class Tire95Handler(BaseHTTPRequestHandler):
             "/manifest.json",
             "/icon-192.png",
             "/icon-512.png",
+            "/styles.css",
+            "/app.js",
         ):
             self._serve_file(FRONTEND_DIR, path.lstrip("/"), cache_sec=86400)
             return
