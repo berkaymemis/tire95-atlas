@@ -400,16 +400,46 @@
       planLayer = null;
     }
     if (STATE.tab !== "plan") return;
-    if (!STATE.data.plan_adalari) {
-      STATE.data.plan_adalari = await fetchJson("/data/plan_adalari.geojson");
+
+    const isMevcut = STATE.scenario === "mevcut" || STATE.scenario === "mevcut_1000";
+    const isMeri = STATE.scenario === "meri_5000";
+    const isDelta = STATE.scenario === "delta";
+
+    const dataKey = isMevcut ? "plan_adalari_mevcut" : isMeri ? "plan_adalari_meri" : "plan_adalari";
+    const fileUrl = `/data/${dataKey}.geojson`;
+
+    if (!STATE.data[dataKey]) {
+      STATE.data[dataKey] = await fetchJson(fileUrl);
     }
-    planLayer = L.geoJSON(STATE.data.plan_adalari, {
-      style: (f) => ({
-        fillColor: f.properties.renk || "#94A3B8",
-        fillOpacity: 0.78,
-        color: "#334155",
-        weight: 0.7,
-      }),
+
+    const gainGroups = new Set([
+      "Park ve Yeşil Alan",
+      "Eğitim Alanı",
+      "Sağlık Alanı",
+      "Sosyal / Kültürel / Spor",
+      "Gelişme Konut",
+      "Pasif Yeşil / Koruma",
+    ]);
+
+    planLayer = L.geoJSON(STATE.data[dataKey], {
+      style: (f) => {
+        const p = f.properties;
+        if (isDelta) {
+          const isGain = gainGroups.has(p.plan_grup);
+          return {
+            fillColor: isGain ? p.renk || "#10B981" : "#E2E8F0",
+            fillOpacity: isGain ? 0.88 : 0.25,
+            color: isGain ? "#0F172A" : "#CBD5E1",
+            weight: isGain ? 1.1 : 0.4,
+          };
+        }
+        return {
+          fillColor: p.renk || "#94A3B8",
+          fillOpacity: 0.78,
+          color: "#334155",
+          weight: 0.7,
+        };
+      },
       onEachFeature: (f, layer) => {
         const p = f.properties;
         layer.on("click", (e) => {
@@ -422,7 +452,7 @@
           openPlanBlockDrawer(p, e.latlng);
         });
         layer.bindTooltip(
-          `<strong>${esc(p.plan_grup)}</strong><br/>${esc(p.fonksiyon)} (${fmtNum(p.alan_ha, 2)} ha)`,
+          `<strong>${esc(p.plan_grup)}</strong> (${esc(p.kaynak || "")})<br/>${esc(p.fonksiyon)} (${fmtNum(p.alan_ha, 2)} ha)`,
           { sticky: true, className: "zone-label-tooltip" }
         );
       },
@@ -444,8 +474,20 @@
     if (!STATE.data[key]) {
       STATE.data[key] = await fetchJson(`/data/${key}.geojson`);
     }
+    const isDelta = STATE.scenario === "delta";
     streetLayer = L.geoJSON(STATE.data[key], {
-      style: styleStreetFeature,
+      style: (f) => {
+        if (isDelta) {
+          const p = f.properties;
+          const isPrimary = p.yol_kademe === "1. Derece" || p.yol_kademe === "2. Derece";
+          return {
+            color: isPrimary ? "#059669" : "#38BDF8",
+            weight: p.yol_kademe === "1. Derece" ? 4.0 : p.yol_kademe === "2. Derece" ? 2.8 : 1.6,
+            opacity: isPrimary ? 0.95 : 0.65,
+          };
+        }
+        return styleStreetFeature(f);
+      },
       onEachFeature: (f, layer) => {
         const p = f.properties;
         layer.on("click", (e) => {
@@ -1545,9 +1587,16 @@
           ? "1/1000 Mevcut Yollar (3.415)"
           : STATE.scenario === "meri_5000"
           ? "Mer'i 1/5000 Plan Şebekesi (2.559)"
+          : STATE.scenario === "delta"
+          ? "Δ Kazanım · 1. ve 2. Derece Plan Aksları"
           : "Yeni 1/5000 Plan Şebekem (1.286 Aks)";
       metaEl.textContent = `Sokak Bazlı Analiz · ${scName}`;
-      if (sub === "kaldirim") {
+      if (STATE.scenario === "delta") {
+        colsHtml = buildLineLegend("Yeni Plan Şebeke Kazanımı (1. ve 2. Derece Akslar)", "#059669", [
+          ["#059669", "Ana / Toplayıcı Plan Koridoru (1. & 2. Derece)"],
+          ["#38BDF8", "Plan İçi Bağlantı Ağı"],
+        ]);
+      } else if (sub === "kaldirim") {
         colsHtml = buildLineLegend("Kaldırım Konforu (Sokaklara Tıklayın)", "#00897B", [
           ["#DC2626", "1: Kaldırım Yok"], ["#F97316", "2: Dar / Yetersiz"], ["#FACC15", "3: Tek Taraflı / Orta"], ["#22C55E", "4: Standart Kaldırım"], ["#00897B", "5: Geniş / Engelsiz (≥2m)"],
         ]);
@@ -1569,7 +1618,15 @@
         ]);
       }
     } else if (STATE.tab === "plan") {
-      metaEl.textContent = "PLAN_CIZIMI.gpkg · 961 Plan Adası (MPYY 1.1.7)";
+      if (STATE.scenario === "mevcut" || STATE.scenario === "mevcut_1000") {
+        metaEl.textContent = "1/1000 Mevcut Durum · 2.069 Kadastro/Kullanım Adası";
+      } else if (STATE.scenario === "meri_5000") {
+        metaEl.textContent = "Mer'i 1/5000 Plan · 2.251 Onaylı Ada";
+      } else if (STATE.scenario === "delta") {
+        metaEl.textContent = "Δ Kazanım · Yeni Planla Gelen Yeşil & Donatı Alanları";
+      } else {
+        metaEl.textContent = "PLAN_CIZIMI.gpkg · 961 Plan Adası (MPYY 1.1.7)";
+      }
       const items = STATE.summary.plan_arazi_kullanim.slice(0, 10);
       const half = Math.ceil(items.length / 2);
       colsHtml = [items.slice(0, half), items.slice(half)]
