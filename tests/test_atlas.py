@@ -64,17 +64,17 @@ def test_etl_outputs_real_data_integrity():
         assert 0.0 <= pr["skor_yasli_75plus_mevcut"] <= 100.0
         assert 0.0 <= pr["skor_yasli_75plus_plan"] <= 100.0
 
-    # Verify PLAN_CIZIMI.gpkg exact 961 blocks exported
+    # Verify updated PLAN_CIZIMI_onarilmis.gpkg exact 1055 blocks exported
     with open(data_dir / "plan_adalari.geojson", encoding="utf-8") as f:
         pa = json.load(f)
-    assert len(pa["features"]) == 961
+    assert len(pa["features"]) == 1055
 
     with open(data_dir / "summary.json", encoding="utf-8") as f:
         s = json.load(f)
     assert s["hesap_crs"] == "EPSG:5253"
     assert s["harita_crs"] == "EPSG:4326"
-    assert s["donati_kiyas"]["egitim"]["plan_5000"] == 41
-    assert s["donati_kiyas"]["saglik"]["plan_5000"] == 22
+    assert s["donati_kiyas"]["egitim"]["plan_5000"] == 60
+    assert s["donati_kiyas"]["saglik"]["plan_5000"] == 23
 
 
 def test_walk_engine_real_tire_points():

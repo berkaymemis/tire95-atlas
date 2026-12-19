@@ -1,5 +1,5 @@
 {
-  "uretim_zamani": "2026-11-25 18:57:01",
+  "uretim_zamani": "2026-12-20 01:02:10",
   "yontem": "PLN3113 NİP ve Kentsel Analiz Stüdyosu v1.14.2 (PlanX 4.23.0)",
   "hesap_crs": "EPSG:5253",
   "harita_crs": "EPSG:4326",
@@ -174,93 +174,93 @@
     "genel": {
       "mevcut_ort": 61.4,
       "meri_ort": 68.5,
-      "plan_ort": 77.8,
-      "delta_ort": 16.4,
-      "delta_meri_ort": 9.3
+      "plan_ort": 79.8,
+      "delta_ort": 18.4,
+      "delta_meri_ort": 11.3
     },
     "cocuk_95cm": {
       "mevcut_ort": 57.3,
       "meri_ort": 67.1,
-      "plan_ort": 76.4,
-      "delta_ort": 19.1,
-      "delta_meri_ort": 9.3
+      "plan_ort": 79.9,
+      "delta_ort": 22.6,
+      "delta_meri_ort": 12.8
     },
     "yasli_75plus": {
       "mevcut_ort": 51.8,
       "meri_ort": 55.0,
-      "plan_ort": 69.4,
-      "delta_ort": 17.6,
-      "delta_meri_ort": 14.4
+      "plan_ort": 70.9,
+      "delta_ort": 19.1,
+      "delta_meri_ort": 15.9
     },
     "engelli_sandalye": {
       "mevcut_ort": 49.0,
       "meri_ort": 62.4,
-      "plan_ort": 81.0,
-      "delta_ort": 32.0,
-      "delta_meri_ort": 18.6
+      "plan_ort": 82.6,
+      "delta_ort": 33.6,
+      "delta_meri_ort": 20.2
     },
     "gece_kadin_ogrenci": {
       "mevcut_ort": 49.0,
       "meri_ort": 56.4,
-      "plan_ort": 72.2,
-      "delta_ort": 23.2,
-      "delta_meri_ort": 15.8
+      "plan_ort": 73.0,
+      "delta_ort": 24.0,
+      "delta_meri_ort": 16.6
     },
     "bisikletli": {
       "mevcut_ort": 75.2,
       "meri_ort": 80.1,
-      "plan_ort": 82.4,
-      "delta_ort": 7.2,
-      "delta_meri_ort": 2.3
+      "plan_ort": 82.9,
+      "delta_ort": 7.7,
+      "delta_meri_ort": 2.8
     },
     "afet_tahliye": {
       "mevcut_ort": 61.7,
       "meri_ort": 70.8,
-      "plan_ort": 81.5,
-      "delta_ort": 19.8,
-      "delta_meri_ort": 10.7
+      "plan_ort": 81.7,
+      "delta_ort": 20.0,
+      "delta_meri_ort": 10.9
     }
   },
   "donati_kiyas": {
     "park": {
       "mevcut": 130,
       "meri_5000": 503,
-      "plan_5000": 178,
+      "plan_5000": 190,
       "mevcut_ort_mesafe_m": 290.0,
       "meri_ort_mesafe_m": 74.7,
-      "plan_ort_mesafe_m": 129.2
+      "plan_ort_mesafe_m": 70.3
     },
     "egitim": {
       "mevcut": 22,
       "meri_5000": 45,
-      "plan_5000": 41,
+      "plan_5000": 60,
       "mevcut_ort_mesafe_m": 471.2,
       "meri_ort_mesafe_m": 323.6,
-      "plan_ort_mesafe_m": 253.3
+      "plan_ort_mesafe_m": 152.1
     },
     "saglik": {
       "mevcut": 17,
       "meri_5000": 9,
-      "plan_5000": 22,
+      "plan_5000": 23,
       "mevcut_ort_mesafe_m": 604.2,
       "meri_ort_mesafe_m": 728.9,
-      "plan_ort_mesafe_m": 385.5
+      "plan_ort_mesafe_m": 380.2
     },
     "sosyal": {
       "mevcut": 17,
       "meri_5000": 142,
-      "plan_5000": 44,
+      "plan_5000": 50,
       "mevcut_ort_mesafe_m": 591.9,
       "meri_ort_mesafe_m": 340.5,
-      "plan_ort_mesafe_m": 273.3
+      "plan_ort_mesafe_m": 227.5
     },
     "ibadet": {
       "mevcut": 33,
       "meri_5000": 61,
-      "plan_5000": 37,
+      "plan_5000": 35,
       "mevcut_ort_mesafe_m": 615.3,
       "meri_ort_mesafe_m": 589.3,
-      "plan_ort_mesafe_m": 349.1
+      "plan_ort_mesafe_m": 343.1
     },
     "toplanma": {
       "mevcut": 40,
@@ -268,96 +268,96 @@
       "plan_5000": 43,
       "mevcut_ort_mesafe_m": 404.0,
       "meri_ort_mesafe_m": 199.6,
-      "plan_ort_mesafe_m": 297.0
+      "plan_ort_mesafe_m": 310.3
     }
   },
   "plan_arazi_kullanim": [
     {
       "plan_grup": "Sanayi / Çalışma",
-      "ada_sayisi": 40,
-      "alan_ha": 416.92,
+      "ada_sayisi": 42,
+      "alan_ha": 413.15,
       "renk": "#7C6F64"
     },
     {
       "plan_grup": "Mevcut Konut",
-      "ada_sayisi": 260,
-      "alan_ha": 342.16,
+      "ada_sayisi": 206,
+      "alan_ha": 275.8,
       "renk": "#F6D55C"
     },
     {
       "plan_grup": "Ulaşım ve Kaldırım",
-      "ada_sayisi": 161,
-      "alan_ha": 245.42,
+      "ada_sayisi": 278,
+      "alan_ha": 232.21,
       "renk": "#CBD5E1"
     },
     {
       "plan_grup": "Pasif Yeşil / Koruma",
-      "ada_sayisi": 43,
-      "alan_ha": 128.79,
+      "ada_sayisi": 50,
+      "alan_ha": 135.92,
       "renk": "#82C99A"
     },
     {
       "plan_grup": "Park ve Yeşil Alan",
-      "ada_sayisi": 143,
-      "alan_ha": 104.11,
+      "ada_sayisi": 146,
+      "alan_ha": 127.26,
       "renk": "#2ECC71"
     },
     {
       "plan_grup": "Ticaret ve Karma",
-      "ada_sayisi": 85,
-      "alan_ha": 87.64,
+      "ada_sayisi": 90,
+      "alan_ha": 107.78,
       "renk": "#E76F51"
     },
     {
+      "plan_grup": "Eğitim Alanı",
+      "ada_sayisi": 60,
+      "alan_ha": 55.55,
+      "renk": "#3B82F6"
+    },
+    {
       "plan_grup": "Gelişme Konut",
-      "ada_sayisi": 52,
-      "alan_ha": 69.01,
+      "ada_sayisi": 36,
+      "alan_ha": 51.03,
       "renk": "#EDAE49"
     },
     {
       "plan_grup": "Sosyal / Kültürel / Spor",
-      "ada_sayisi": 44,
-      "alan_ha": 37.88,
+      "ada_sayisi": 50,
+      "alan_ha": 46.36,
       "renk": "#9B59B6"
     },
     {
-      "plan_grup": "Eğitim Alanı",
-      "ada_sayisi": 41,
-      "alan_ha": 29.82,
-      "renk": "#3B82F6"
-    },
-    {
       "plan_grup": "Kamu / Belediye Hizmet",
-      "ada_sayisi": 26,
-      "alan_ha": 24.31,
+      "ada_sayisi": 25,
+      "alan_ha": 23.96,
       "renk": "#6366F1"
     },
     {
       "plan_grup": "Afet / Altyapı / Diğer",
-      "ada_sayisi": 7,
-      "alan_ha": 16.29,
+      "ada_sayisi": 14,
+      "alan_ha": 22.06,
       "renk": "#94A3B8"
     },
     {
       "plan_grup": "Sağlık Alanı",
-      "ada_sayisi": 22,
-      "alan_ha": 13.18,
+      "ada_sayisi": 23,
+      "alan_ha": 13.88,
       "renk": "#EF4444"
     },
     {
       "plan_grup": "İbadet Alanı",
-      "ada_sayisi": 37,
-      "alan_ha": 11.38,
+      "ada_sayisi": 35,
+      "alan_ha": 10.75,
       "renk": "#14B8A6"
     }
   ],
   "sokak_ozet": {
     "mevcut_segment": 3415,
     "mevcut_yeterli_kaldirim_pct": 51.4,
-    "plan_segment": 1286,
+    "plan_segment": 1266,
     "plan_yeterli_kaldirim_pct": 99.7,
     "mevcut_yesil_kisi_m2": 5.2,
-    "plan_yesil_kisi_m2": 16.5
+    "plan_yesil_kisi_m2": 18.9
   },
   "opsiyonel_kancalar": {
     "rayic_bedel": false,

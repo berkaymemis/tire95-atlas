@@ -111,6 +111,15 @@ def read_5253(path: Path, layer: str | None = None) -> gpd.GeoDataFrame:
     return gdf.reset_index(drop=True)
 
 
+def read_5253_any(path: Path, layers: list[str]) -> gpd.GeoDataFrame:
+    import pyogrio
+    available = {lyr for lyr, _ in pyogrio.list_layers(path)}
+    for lyr in layers:
+        if lyr in available:
+            return read_5253(path, lyr)
+    return read_5253(path, layers[0])
+
+
 def parse_leading_score(val, default: float = 2.0) -> float:
     if val is None or (isinstance(val, float) and math.isnan(val)):
         return default
@@ -802,8 +811,8 @@ def build_all():
 
     mevcut_fac_gdf = gpd.GeoDataFrame(mevcut_fac_rows, crs=EPSG_METRIC)
 
-    # Benim 1/5000 Planım (PLAN_CIZIMI.gpkg — alanlar)
-    plan_alanlar = read_5253(PLAN_GPKG, "alanlar")
+    # Benim 1/5000 Planım (PLAN_CIZIMI.gpkg — alanlar / nip_alan)
+    plan_alanlar = read_5253_any(PLAN_GPKG, ["nip_alan", "alanlar"])
     plan_fac_rows = []
     plan_groups = []
     plan_colors = []
@@ -906,8 +915,8 @@ def build_all():
     mevcut_edges = node_and_attribute_network(yollar_raw, road_cols)
     mevcut_edges = stitch_bridging_edges(mevcut_edges, max_gap_m=22.0)
 
-    # 1/5000 Plan yol ağı (PLAN_CIZIMI.gpkg cizgiler + 35 m dışındaki mevcut korunan sokaklar)
-    plan_ciz = read_5253(PLAN_GPKG, "cizgiler")
+    # 1/5000 Plan yol ağı (PLAN_CIZIMI.gpkg cizgiler / nip_cizgi)
+    plan_ciz = read_5253_any(PLAN_GPKG, ["nip_cizgi", "cizgiler"])
     plan_roads = plan_ciz[plan_ciz["fonksiyon"].map(tr_up).isin({"BİRİNCİ DERECE YOL", "İKİNCİ DERECE YOL"})].copy()
     sol_k = pd.to_numeric(plan_roads["SolKaldirimGenisligi"], errors="coerce").fillna(2.0)
     sag_k = pd.to_numeric(plan_roads["SagKaldirimGenisligi"], errors="coerce").fillna(2.0)

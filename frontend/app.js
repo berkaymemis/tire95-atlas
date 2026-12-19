@@ -1589,7 +1589,7 @@
           ? "Mer'i 1/5000 Plan Şebekesi (2.559)"
           : STATE.scenario === "delta"
           ? "Δ Kazanım · 1. ve 2. Derece Plan Aksları"
-          : "Yeni 1/5000 Plan Şebekem (1.286 Aks)";
+          : "Yeni 1/5000 Plan Şebekem (1.266 Aks)";
       metaEl.textContent = `Sokak Bazlı Analiz · ${scName}`;
       if (STATE.scenario === "delta") {
         colsHtml = buildLineLegend("Yeni Plan Şebeke Kazanımı (1. ve 2. Derece Akslar)", "#059669", [
@@ -1625,7 +1625,7 @@
       } else if (STATE.scenario === "delta") {
         metaEl.textContent = "Δ Kazanım · Yeni Planla Gelen Yeşil & Donatı Alanları";
       } else {
-        metaEl.textContent = "PLAN_CIZIMI.gpkg · 961 Plan Adası (MPYY 1.1.7)";
+        metaEl.textContent = "PLAN_ÇİZİMİ_onarilmis.gpkg · 1.055 Plan Adası (MPYY 1.1.7)";
       }
       const items = STATE.summary.plan_arazi_kullanim.slice(0, 10);
       const half = Math.ceil(items.length / 2);
